@@ -1,8 +1,3 @@
-# Better way to handle imports?
-library(testthat)
-source(test_path("helper.R"))
-source("../../RFunction.R")
-
 # Tests can be run in-session with
 # testthat::test_file(testthat::test_path("test_RFunction.R"))
 
