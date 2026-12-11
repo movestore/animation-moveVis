@@ -7,15 +7,15 @@
 #' Generate a track animation using moveVis
 #'
 #' @param data Input move2 object
-#' @param res Numeric value expressing the temporal resolution for track 
+#' @param res Numeric value expressing the temporal resolution for track
 #'   alignment in units specified by `unit`.
 #' @param unit Unit of temporal alignment used with the provided `res`.
 #' @param map_type Desired basemap. Combination of basemap provider and map
-#'   type, separated with a colon. These correspond to the `map_service` and 
+#'   type, separated with a colon. These correspond to the `map_service` and
 #'   `map_type` arguments in `basemaps::basemap()`, respectively
 #' @param map_token API key to be used when requesting the indicated `map_type`,
 #'   if needed.
-#' @param map_res Value between 0 and 1 controlling the number of tiles 
+#' @param map_res Value between 0 and 1 controlling the number of tiles
 #'   requested from the map tile provider indicated in `map_type`. Essentially,
 #'   this controls the zoom level used when requesting tiles. At the moment,
 #'   this value is not exposed in the app settings, as the default value of
@@ -44,35 +44,37 @@
 #' @param out_file Name of the output animation file.
 #' @param hide_attribution Logical indicating whether the basemap citation
 #'   information included in the map should be hidden.
-#' @param out_width,out_height Output dimensions for the animation, in centimeters. 
+#' @param out_width,out_height Output dimensions for the animation, in centimeters.
 #' @param out_res Output resolution. Not exposed to the user. Fixed at 300.
 #' @param verbose Logical indicating whether to print logger information.
-rFunction <- function(data,
-                      res = NULL,
-                      unit = "hour",
-                      map_type = "osm:streets",
-                      map_token = "",
-                      map_res = 1,
-                      high_res = FALSE,
-                      lat_ext = NULL,
-                      lon_ext = NULL,
-                      fps = 25,
-                      col_opt = "one",
-                      path_pal = "Set 2",
-                      colour_paths_by = "",
-                      path_legend = TRUE,
-                      caption = "",
-                      file_format = "mp4",
-                      out_file = NULL,
-                      hide_attribution = FALSE,
-                      out_width = 15,
-                      out_height = 15,
-                      out_res = 300,
-                      dry_run = FALSE,
-                      verbose = TRUE) {
+rFunction <- function(
+  data,
+  res = NULL,
+  unit = "hour",
+  map_type = "osm:streets",
+  map_token = "",
+  map_res = 1,
+  high_res = FALSE,
+  lat_ext = NULL,
+  lon_ext = NULL,
+  fps = 25,
+  col_opt = "one",
+  path_pal = "Set 2",
+  colour_paths_by = "",
+  path_legend = TRUE,
+  caption = "",
+  file_format = "mp4",
+  out_file = NULL,
+  hide_attribution = FALSE,
+  out_width = 15,
+  out_height = 15,
+  out_res = 300,
+  dry_run = FALSE,
+  verbose = TRUE
+) {
   # Copy data so we can return a non-modified version
   data_orig <- data
-  
+
   # Wrapper to interpret default settings and generate frames
   frames <- generate_frames(
     data = data,
@@ -92,43 +94,43 @@ rFunction <- function(data,
     hide_attribution = hide_attribution,
     verbose = verbose
   )
-  
+
   out_width <- cm_to_px(out_width, res = out_res)
   out_height <- cm_to_px(out_height, res = out_res)
-  
+
   if (dry_run) {
     # Get mid-animation frame for better sense of track style?
     i <- floor(length(frames) / 2)
-    
-    out_file <- out_file %||% 
+
+    out_file <- out_file %||%
       appArtifactPath(paste0("animation_moveVis-frame", i, ".png"))
-    
+
     grDevices::png(
-      out_file, 
-      width = out_width, 
-      height = out_height, 
+      out_file,
+      width = out_width,
+      height = out_height,
       res = out_res
     )
-    
+
     print(frames[[i]])
     grDevices::dev.off()
-    
+
     return(data_orig)
   }
-  
-  out_file <- out_file %||% 
+
+  out_file <- out_file %||%
     appArtifactPath(paste0("animation_moveVis.", file_format))
-  
+
   if (file_format %in% c("3gp", "mpeg")) {
     logger.info("Using codec libx264 for file format: ", file_format)
     # For these formats, force a codec that is available on MoveApps system
     # Note that MPEG file should work but the animation quality is poor under
     # current settings.
     moveVis::animate_frames(
-      frames, 
+      frames,
       out_file = out_file,
       codec = "libx264",
-      overwrite = TRUE, 
+      overwrite = TRUE,
       fps = fps,
       display = FALSE,
       verbose = verbose,
@@ -138,9 +140,9 @@ rFunction <- function(data,
     )
   } else {
     moveVis::animate_frames(
-      frames, 
-      out_file = out_file, 
-      overwrite = TRUE, 
+      frames,
+      out_file = out_file,
+      overwrite = TRUE,
       fps = fps,
       display = FALSE,
       verbose = verbose,
@@ -149,24 +151,24 @@ rFunction <- function(data,
       res = out_res
     )
   }
-  
+
   data_orig
 }
 
 group_data <- function(x) {
   # Ensure move2 object is ordered correctly before aligning
-  if(!move2::mt_is_track_id_cleaved(x)){
+  if (!move2::mt_is_track_id_cleaved(x)) {
     logger.info(
       "Data not grouped by track. Regrouping data by individual/track."
     )
     x <- dplyr::arrange(x, move2::mt_track_id(x))
   }
-  
+
   x
 }
 
 time_order_data <- function(x) {
-  if(!move2::mt_is_time_ordered(x)){
+  if (!move2::mt_is_time_ordered(x)) {
     logger.info(
       paste0(
         "Input data not in chronological order. ",
@@ -175,29 +177,31 @@ time_order_data <- function(x) {
     )
     x <- dplyr::arrange(x, move2::mt_track_id(x), move2::mt_time(x))
   }
-  
+
   x
 }
 
 deduplicate <- function(x) {
-  if (!move2::mt_has_unique_location_time_records(x)){
+  if (!move2::mt_has_unique_location_time_records(x)) {
     n_dupl <- length(
       which(duplicated(paste(move2::mt_track_id(x), move2::mt_time(x))))
     )
-    
+
     logger.info(
       paste0(
-        "Detected ", n_dupl, " duplicated location-time records. ",
+        "Detected ",
+        n_dupl,
+        " duplicated location-time records. ",
         "Removing duplicates by selecting the most complete records."
       )
     )
-    
+
     # In case of duplicates, keep the entry with fewest missing values
     x <- dplyr::mutate(x, n_na = rowSums(is.na(pick(dplyr::everything()))))
     x <- dplyr::arrange(x, "n_na") # TODO: Does this not disrupt chronological ordering?
     x <- move2::mt_filter_unique(x, criterion = "first")
   }
-  
+
   x
 }
 
@@ -208,8 +212,14 @@ parse_resolution <- function(res, unit) {
     stop("Alignment resolution `res` must be a numeric value")
   }
   unit <- match.arg(unit, c("sec", "min", "hour", "day"))
-  
-  logger.info(paste0("Aligning tracks with temporal resolution: ", res, " (", unit, ")"))
+
+  logger.info(paste0(
+    "Aligning tracks with temporal resolution: ",
+    res,
+    " (",
+    unit,
+    ")"
+  ))
   units::as_units(res, unit)
 }
 
@@ -218,23 +228,30 @@ parse_resolution <- function(res, unit) {
 parse_map_spec <- function(map_type, map_token) {
   map_service <- sub(":.*$", "", map_type)
   map_type <- sub("^[^:]*:", "", map_type)
-  
+
   # MoveApps passes an unset SECRET setting as NULL
   map_token <- map_token %||% ""
-  
-  key_req <- c("carto", "osm_stamen", "osm_stadia", 
-               "osm_thunderforest", "mapbox", "maptiler")
-  
+
+  key_req <- c(
+    "carto",
+    "osm_stamen",
+    "osm_stadia",
+    "osm_thunderforest",
+    "mapbox",
+    "maptiler"
+  )
+
   if (map_service %in% key_req && map_token == "") {
     stop(
       paste0(
-        "Map service ", map_service, 
+        "Map service ",
+        map_service,
         " requires API authorization, but no key was provided. ",
         "Obtain a key at the map service's website."
       )
     )
   }
-  
+
   list(map_service = map_service, map_type = map_type)
 }
 
@@ -283,84 +300,94 @@ resolve_dateline <- function(data, lon_ext) {
 # Wrapper for preprocessing, alignment, and static frame generation
 # Bundling these features together makes it easier to write unit tests for
 # frame behavior as the app itself produces only an animated file output.
-generate_frames <- function(data,
-                            res = "mean",
-                            unit = "hour",
-                            map_type = "osm:streets",
-                            map_token = "",
-                            map_res = 1,
-                            high_res = FALSE,
-                            lat_ext = NULL,
-                            lon_ext = NULL,
-                            col_opt = "one",
-                            path_pal = "Set 2",
-                            colour_paths_by = "",
-                            path_legend = TRUE,
-                            caption = "",
-                            hide_attribution = FALSE,
-                            verbose = TRUE) {
+generate_frames <- function(
+  data,
+  res = "mean",
+  unit = "hour",
+  map_type = "osm:streets",
+  map_token = "",
+  map_res = 1,
+  high_res = FALSE,
+  lat_ext = NULL,
+  lon_ext = NULL,
+  col_opt = "one",
+  path_pal = "Set 2",
+  colour_paths_by = "",
+  path_legend = TRUE,
+  caption = "",
+  hide_attribution = FALSE,
+  verbose = TRUE
+) {
   # Reorganize data as needed
   data <- deduplicate(time_order_data(group_data(data)))
-  
+
   # Interpret resolution/unit input
   res <- parse_resolution(res, unit)
-  
+
   # Determine if tracks "cross" date line. If so, force 4326, which is the only
   # CRS that moveVis supports in this case.
   cross_dateline <- resolve_dateline(data, lon_ext)
-  
+
   crs <- if (cross_dateline) {
     sf::st_crs("epsg:4326")
   } else {
     sf::st_crs("epsg:3857")
   }
-  
+
   # Split map provider from map type and check API access
   map_spec <- parse_map_spec(map_type, map_token)
   map_service <- map_spec[["map_service"]]
   map_type <- map_spec[["map_type"]]
-  
+
   if (map_res < 0 | map_res > 1) {
     logger.warn(
       "Map resolution must be between 0 and 1. Setting map resolution to 1."
     )
     map_res <- 1
   }
-  
+
   # If either y or x extent is provided, build custom bbox
   if (!is.null(lat_ext) || !is.null(lon_ext)) {
     data_ll <- sf::st_transform(data, "epsg:4326")
-    
+
     # A date line crossing extent is described in shifted (0-360) longitudes,
     # to match how moveVis shifts the track data
     if (cross_dateline) {
       data_ll <- sf::st_shift_longitude(data_ll)
     }
-    
+
     bbox <- sf::st_bbox(data_ll)
 
     # Construct geog extent for the output map. An axis that is not provided
     # takes the bbox extent.
     map_ext <- get_map_ext(
-      lat_ext, 
-      lon_ext, 
-      crs = sf::st_crs("epsg:4326"), 
+      lat_ext,
+      lon_ext,
+      crs = sf::st_crs("epsg:4326"),
       default_bbox = bbox,
       shift_lon = cross_dateline
     )
-    
+
     if (!is.null(map_ext)) {
       logger.info(
         paste0(
           "Using custom background map extent: ",
-          "Latitude: (", map_ext$ymin, ", ", map_ext$ymax, ") ",
-          "Longitude: (", map_ext$xmin, ", ", map_ext$xmax, ")"
+          "Latitude: (",
+          map_ext$ymin,
+          ", ",
+          map_ext$ymax,
+          ") ",
+          "Longitude: (",
+          map_ext$xmin,
+          ", ",
+          map_ext$xmax,
+          ")"
         )
       )
     } else {
       logger.info("Using default extent for background map.")
     }
-    
+
     # Input extent is in 4326; transform it to the output CRS unless the map
     # is already being rendered in geographic coordinates
     if (!is.null(map_ext) && crs != sf::st_crs("epsg:4326")) {
@@ -371,7 +398,7 @@ generate_frames <- function(data,
     map_ext <- NULL
     logger.info("Using default extent for background map.")
   }
-  
+
   if (col_opt == "one") {
     logger.info("Using single colour (red) for all tracks.")
     path_colours <- "red"
@@ -383,7 +410,11 @@ generate_frames <- function(data,
     colour_paths_by <- move2::mt_track_id_column(data)
     legend_title <- "Track IDs"
   } else if (col_opt == "other") {
-    logger.info(paste0("Colouring tracks by attribute \"", colour_paths_by, "\"."))
+    logger.info(paste0(
+      "Colouring tracks by attribute \"",
+      colour_paths_by,
+      "\"."
+    ))
     path_colours <- function(x) grDevices::hcl.colors(x, path_pal)
     legend_title <- colour_paths_by
   } else {
@@ -394,16 +425,16 @@ generate_frames <- function(data,
     colour_paths_by <- move2::mt_track_id_column(data)
     legend_title <- "Track IDs"
   }
-  
-  # Custom alignment function to set smarter defaults based on colouring 
+
+  # Custom alignment function to set smarter defaults based on colouring
   # variable and improve moveVis::align_move() processing time
   m <- align_move_(
-    data, 
-    res = res, 
-    colour_paths_by = colour_paths_by, 
+    data,
+    res = res,
+    colour_paths_by = colour_paths_by,
     verbose = verbose
   )
-  
+
   frames <- moveVis::frames_spatial(
     m,
     map_service = map_service,
@@ -425,46 +456,50 @@ generate_frames <- function(data,
     verbose = verbose,
     interpolate = TRUE
   )
-  
+
   logger.info(
     paste0(
-      "Citation info for basemap '", map_type, "' from map service '", 
-      map_service, "': ", get_attribution(map_service, map_type, url = TRUE)
+      "Citation info for basemap '",
+      map_type,
+      "' from map service '",
+      map_service,
+      "': ",
+      get_attribution(map_service, map_type, url = TRUE)
     )
   )
-  
+
   frames <- frames |>
     moveVis::add_labels(x = "Longitude", y = "Latitude", caption = caption) |>
     moveVis::add_northarrow() |>
-    moveVis::add_timestamps(type = "label") |> 
+    moveVis::add_timestamps(type = "label") |>
     moveVis::add_progress(colour = "white")
-  
+
   # Use ggspatial for scale bar, which accounts for curvature
   frames <- moveVis::add_gg(
-    frames, 
+    frames,
     ggplot2::expr(ggspatial::annotation_scale(
       pad_x = grid::unit(0.5, "cm"),
       pad_y = grid::unit(0.5, "cm")
     ))
   )
-  
+
   if (!hide_attribution) {
     frames <- add_attribution(
       frames,
       map_service,
       map_type,
-      alpha = 0.8, 
-      linewidth = 0, 
+      alpha = 0.8,
+      linewidth = 0,
       size = 3
     )
   }
-  
+
   frames
 }
 
 # Wrapper of moveVis::align_move() to improve speed based on app input.
-# 
-# By default, `fill_na_values = TRUE`, which with large data sets can take 
+#
+# By default, `fill_na_values = TRUE`, which with large data sets can take
 # a long time and cause memory issues in MoveApps.
 #
 # This function subsets the input move2 object
@@ -472,48 +507,49 @@ generate_frames <- function(data,
 # to factors (typically integers represent ID values in move2 objects)
 # and sets `fill_na_values` for `align_move()` based on whether we need
 # to interpolate attribute values for colouring or not. These steps
-# help speed up `align_move()` significantly. 
+# help speed up `align_move()` significantly.
 align_move_ <- function(data, res, colour_paths_by, verbose) {
   is_track_var <- colour_paths_by %in% colnames(move2::mt_track_data(data))
   is_event_var <- colour_paths_by %in% colnames(data)
-  
+
   if (is_track_var) {
     data <- dplyr::select(data)
     data <- move2::select_track_data(data, dplyr::all_of(colour_paths_by))
-    
+
     # Convert integer to factor
     data <- move2::mutate_track_data(
-      data, 
+      data,
       "{colour_paths_by}" := int_as_factor(.data[[colour_paths_by]])
     )
-    
+
     # No need to interpolate event vars if coloring by a track attribute
     fill_na_values <- FALSE
   } else if (is_event_var) {
     # Retain only necessary columns to improve speed of `align_move()`
     data <- dplyr::select(data, dplyr::all_of(colour_paths_by))
     data <- move2::select_track_data(data)
-    
+
     # If path colour var was originally integer, convert to factor to force
     # qualitative color palette (usually what we want). Needs to happen before
     # alignment as `align_move()` coerces some event data column types
     data[[colour_paths_by]] <- int_as_factor(data[[colour_paths_by]])
-    
+
     # Need to interpolate event variable values as we are colouring by one.
     fill_na_values <- TRUE
   } else {
     logger.error(
       paste0(
-        "Unrecognized colouring attribute: \"", colour_paths_by, 
+        "Unrecognized colouring attribute: \"",
+        colour_paths_by,
         "\". Make sure this attribute exists in your input data."
       )
     )
     stop("Attribute \"", colour_paths_by, "\" not found in input data.")
   }
-  
+
   moveVis::align_move(
-    data, 
-    res = res, 
+    data,
+    res = res,
     verbose = verbose,
     fill_na_values = fill_na_values
   )
@@ -523,7 +559,7 @@ int_as_factor <- function(x) {
   if (any(class(x) %in% c("integer", "integer64"))) {
     x <- as.factor(x)
   }
-  
+
   x
 }
 
@@ -533,11 +569,11 @@ int_as_factor <- function(x) {
 # violation of user agreements)
 osm_attribution <- function(url = FALSE) {
   x <- "\u00A9 OpenStreetMap contributors, under ODbL"
-  
+
   if (url) {
     x <- paste0(x, " (https://www.openstreetmap.org/copyright)")
   }
-  
+
   x
 }
 
@@ -558,70 +594,73 @@ stadia_attribution <- function(stamen = FALSE, url = FALSE) {
   stadia_text <- "\u00A9 Stadia Maps"
   stamen_text <- "\u00A9 Stamen Design"
   omt_text <- "\u00A9 OpenMapTiles"
-  
+
   if (url) {
     stadia_text <- paste0(stadia_text, " (https://stadiamaps.com/)")
     stamen_text <- paste0(stamen_text, " (https://stamen.com/)")
     omt_text <- paste0(omt_text, " (https://openmaptiles.org/)")
   }
-  
+
   if (stamen) {
     x <- paste0(
-      stadia_text, " ", 
-      stamen_text, " ", 
-      omt_text, " ", 
+      stadia_text,
+      " ",
+      stamen_text,
+      " ",
+      omt_text,
+      " ",
       osm_attribution(url)
     )
   } else {
     x <- paste0(
-      stadia_text, " ",
-      omt_text, " ", 
+      stadia_text,
+      " ",
+      omt_text,
+      " ",
       osm_attribution(url)
     )
   }
-  
+
   x
 }
 
 thunderforest_attribution <- function(url = FALSE) {
   x <- "\u00A9 Thunderforest"
-  
+
   if (url) {
     x <- paste0(x, " (http://www.thunderforest.com/)")
   }
-  
+
   paste0(x, " ", osm_attribution(url))
 }
 
 carto_attribution <- function(url = FALSE) {
   x <- "\u00A9 CARTO"
-  
+
   if (url) {
     x <- paste0(x, " (http://www.carto.com/attributions/)")
   }
-  
+
   paste0(x, " ", osm_attribution(url))
 }
 
 mapbox_attribution <- function(url = FALSE) {
   x <- "\u00A9 Mapbox"
-  
-  
+
   if (url) {
     x <- paste0(x, " (https://www.mapbox.com/about/maps/)")
   }
-  
+
   paste0(x, " ", osm_attribution(url))
 }
 
 maptiler_attribution <- function(url = FALSE) {
   x <- "\u00A9 MapTiler"
-  
-  
+
   if (url) {
     x <- paste0(x, " (https://www.maptiler.com/copyright/)")
   }
-  
+
   paste0(x, " ", osm_attribution(url))
 }
 
@@ -670,13 +709,17 @@ attribution_config <- function() {
       }
     ),
     osm_stamen = list(
-      attribution = function(x, url = FALSE) stadia_attribution(stamen = TRUE, url = url)
+      attribution = function(x, url = FALSE) {
+        stadia_attribution(stamen = TRUE, url = url)
+      }
     ),
     osm_stadia = list(
       attribution = function(x, url = FALSE) stadia_attribution(url = url)
     ),
     osm_thunderforest = list(
-      attribution = function(x, url = FALSE) thunderforest_attribution(url = url)
+      attribution = function(x, url = FALSE) {
+        thunderforest_attribution(url = url)
+      }
     ),
     carto = list(
       attribution = function(x, url = FALSE) carto_attribution(url = url)
@@ -698,21 +741,23 @@ get_attribution <- function(map_service, map_type, url = FALSE) {
   config[[map_service]]$attribution(map_type, url)
 }
 
-add_attribution <- function(frames, 
-                            map_service, 
-                            map_type, 
-                            hjust = 1,
-                            vjust = 0, 
-                            ...) {
+add_attribution <- function(
+  frames,
+  map_service,
+  map_type,
+  hjust = 1,
+  vjust = 0,
+  ...
+) {
   map_attr <- get_attribution(map_service, map_type, url = FALSE)
   extra_args <- list(...)
-  
+
   moveVis::add_gg(
-    frames, 
+    frames,
     gg = ggplot2::expr(
       ggplot2::geom_label(
         ggplot2::aes(
-          x = frames$aesthetics$gg.ext[3], 
+          x = frames$aesthetics$gg.ext[3],
           y = frames$aesthetics$gg.ext[2],
           label = !!map_attr
         ),
@@ -734,7 +779,10 @@ split_coords <- function(x) {
 # Basic check that parsed lat/lon coordinates from user input string are
 # valid
 coords_valid <- function(x, range = NULL) {
-  valid <- length(x) == 2 && all(!is.na(x)) && all(is.numeric(x)) && x[1] != x[2]
+  valid <- length(x) == 2 &&
+    all(!is.na(x)) &&
+    all(is.numeric(x)) &&
+    x[1] != x[2]
 
   if (valid && !is.null(range)) {
     valid <- all(x >= range[1] & x <= range[2])
@@ -747,11 +795,11 @@ coords_valid <- function(x, range = NULL) {
 parse_coords <- function(x, range = NULL) {
   x <- split_coords(x)
   valid <- coords_valid(x, range = range)
-  
+
   if (!valid) {
     stop("Invalid extent coordinates provided.")
   }
-  
+
   x
 }
 
@@ -774,7 +822,13 @@ parse_lat <- function(x) parse_coords(x, range = c(-90, 90))
 # Construct map extent from a set of input lat/lon coordinates, using
 # a given bounding box as a default fallback for an axis that is not provided
 # or in the event of malformed user input
-get_map_ext <- function(lat_ext, lon_ext, crs, default_bbox, shift_lon = FALSE) {
+get_map_ext <- function(
+  lat_ext,
+  lon_ext,
+  crs,
+  default_bbox,
+  shift_lon = FALSE
+) {
   # Try to parse input coords
   lat_ext <- if (!is.null(lat_ext)) try(parse_lat(lat_ext), silent = TRUE)
   lon_ext <- if (!is.null(lon_ext)) try(parse_lon(lon_ext), silent = TRUE)
@@ -785,7 +839,7 @@ get_map_ext <- function(lat_ext, lon_ext, crs, default_bbox, shift_lon = FALSE) 
   if (isTRUE(shift_lon) && is.numeric(lon_ext) && lon_ext[1] > lon_ext[2]) {
     lon_ext[2] <- lon_ext[2] + 360
   }
-  
+
   # If they both fail, use moveVis default map extent
   # Otherwise use backup bbox extent for the failed dimension
   if (inherits(lat_ext, "try-error") && inherits(lon_ext, "try-error")) {
@@ -793,10 +847,14 @@ get_map_ext <- function(lat_ext, lon_ext, crs, default_bbox, shift_lon = FALSE) 
     map_ext <- NULL
   } else {
     if (inherits(lat_ext, "try-error")) {
-      logger.warn("Invalid latitude extent. Using latitude extent of track data.")
+      logger.warn(
+        "Invalid latitude extent. Using latitude extent of track data."
+      )
       lat_ext <- c(default_bbox[2], default_bbox[4])
     } else if (inherits(lon_ext, "try-error")) {
-      logger.warn("Invalid longitude extent. Using longitude extent of track data.")
+      logger.warn(
+        "Invalid longitude extent. Using longitude extent of track data."
+      )
       lon_ext <- c(default_bbox[1], default_bbox[3])
     }
 
@@ -806,38 +864,38 @@ get_map_ext <- function(lat_ext, lon_ext, crs, default_bbox, shift_lon = FALSE) 
     # Construct extent
     map_ext <- sf::st_bbox(
       c(
-        xmin = min(lon_ext), 
-        ymin = min(lat_ext), 
-        xmax = max(lon_ext), 
+        xmin = min(lon_ext),
+        ymin = min(lat_ext),
+        xmax = max(lon_ext),
         ymax = max(lat_ext)
       ),
       crs = crs
     )
-    
+
     if (!sf::st_is_valid(sf::st_as_sfc(map_ext))) {
       logger.warn(paste0(
         "Input extent produced invalid geometries. ",
         "Using default extent for background map."
       ))
-      
+
       map_ext <- NULL
     }
   }
-  
+
   map_ext
 }
 
 cm_to_px <- function(x, res = 300) {
   # Convert from cm to pixels at a given resolution
   x <- (x / 2.54) * res
-  
+
   # Ensure output is divisible by 2 for video encoding
   floor(x / 2) * 2
 }
 
 `%||%` <- function(x, y) {
   if (is.null(x)) {
-    y 
+    y
   } else {
     x
   }
