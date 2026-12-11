@@ -7,7 +7,7 @@ source("../../RFunction.R")
 # Tests can be run in-session with
 # testthat::test_file(testthat::test_path("test_RFunction.R"))
 
-d <- test_data()
+d <- test_data2()
 
 test_that("Can animate frames with default values", {
   out_file <- file.path(tempdir(), "animation_moveVis.mp4")
