@@ -1,7 +1,6 @@
 # Better way to handle imports?
 library(testthat)
 source(test_path("helper.R"))
-source("../../src/common/logger.R")
 source("../../RFunction.R")
 
 # Tests can be run in-session with
