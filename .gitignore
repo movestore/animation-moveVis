@@ -2,8 +2,8 @@
 .Rhistory
 .RData
 .Ruserdata
-move1_files
 .DS_Store
+.idea/
 data/output/**
 !data/output/.keep
 tests/testthat/plot.png
