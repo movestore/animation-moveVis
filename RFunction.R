@@ -1,7 +1,7 @@
 ## The parameter "data" is reserved for the data object passed on from the previous app
 
 # to display messages to the user in the log file of the App in MoveApps
-# one can use the function from the logger.R file:
+# one can use the logging functions of the moveapps package:
 # logger.fatal(), logger.error(), logger.warn(), logger.info(), logger.debug(), logger.trace()
 
 #' Generate a track animation using moveVis
@@ -103,7 +103,7 @@ rFunction <- function(
     i <- floor(length(frames) / 2)
 
     out_file <- out_file %||%
-      appArtifactPath(paste0("animation_moveVis-frame", i, ".png"))
+      moveapps::appArtifactPath(paste0("animation_moveVis-frame", i, ".png"))
 
     grDevices::png(
       out_file,
@@ -119,10 +119,10 @@ rFunction <- function(
   }
 
   out_file <- out_file %||%
-    appArtifactPath(paste0("animation_moveVis.", file_format))
+    moveapps::appArtifactPath(paste0("animation_moveVis.", file_format))
 
   if (file_format %in% c("3gp", "mpeg")) {
-    logger.info("Using codec libx264 for file format: ", file_format)
+    moveapps::logger.info("Using codec libx264 for file format: ", file_format)
     # For these formats, force a codec that is available on MoveApps system
     # Note that MPEG file should work but the animation quality is poor under
     # current settings.
@@ -158,7 +158,7 @@ rFunction <- function(
 group_data <- function(x) {
   # Ensure move2 object is ordered correctly before aligning
   if (!move2::mt_is_track_id_cleaved(x)) {
-    logger.info(
+    moveapps::logger.info(
       "Data not grouped by track. Regrouping data by individual/track."
     )
     x <- dplyr::arrange(x, move2::mt_track_id(x))
@@ -169,7 +169,7 @@ group_data <- function(x) {
 
 time_order_data <- function(x) {
   if (!move2::mt_is_time_ordered(x)) {
-    logger.info(
+    moveapps::logger.info(
       paste0(
         "Input data not in chronological order. ",
         "Ordering data chronologically within tracks."
@@ -187,7 +187,7 @@ deduplicate <- function(x) {
       which(duplicated(paste(move2::mt_track_id(x), move2::mt_time(x))))
     )
 
-    logger.info(
+    moveapps::logger.info(
       paste0(
         "Detected ",
         n_dupl,
@@ -213,7 +213,7 @@ parse_resolution <- function(res, unit) {
   }
   unit <- match.arg(unit, c("sec", "min", "hour", "day"))
 
-  logger.info(paste0(
+  moveapps::logger.info(paste0(
     "Aligning tracks with temporal resolution: ",
     res,
     " (",
@@ -272,7 +272,7 @@ resolve_dateline <- function(data, lon_ext) {
 
   if (!is.null(lon) && !inherits(lon, "try-error")) {
     if (lon[1] > lon[2]) {
-      logger.info(
+      moveapps::logger.info(
         paste0(
           "Longitude extent is ordered east to west, describing a span that ",
           "crosses the date line. Centering the map on the date line."
@@ -285,7 +285,7 @@ resolve_dateline <- function(data, lon_ext) {
   }
 
   if (crosses_dateline(data)) {
-    logger.warn(
+    moveapps::logger.warn(
       paste0(
         "Track data appear to cross the international date line. Centering ",
         "the map on the date line."
@@ -340,7 +340,7 @@ generate_frames <- function(
   map_type <- map_spec[["map_type"]]
 
   if (map_res < 0 | map_res > 1) {
-    logger.warn(
+    moveapps::logger.warn(
       "Map resolution must be between 0 and 1. Setting map resolution to 1."
     )
     map_res <- 1
@@ -369,7 +369,7 @@ generate_frames <- function(
     )
 
     if (!is.null(map_ext)) {
-      logger.info(
+      moveapps::logger.info(
         paste0(
           "Using custom background map extent: ",
           "Latitude: (",
@@ -385,7 +385,7 @@ generate_frames <- function(
         )
       )
     } else {
-      logger.info("Using default extent for background map.")
+      moveapps::logger.info("Using default extent for background map.")
     }
 
     # Input extent is in 4326; transform it to the output CRS unless the map
@@ -396,21 +396,21 @@ generate_frames <- function(
   } else {
     # Otherwise use moveVis default extent
     map_ext <- NULL
-    logger.info("Using default extent for background map.")
+    moveapps::logger.info("Using default extent for background map.")
   }
 
   if (col_opt == "one") {
-    logger.info("Using single colour (red) for all tracks.")
+    moveapps::logger.info("Using single colour (red) for all tracks.")
     path_colours <- "red"
     colour_paths_by <- move2::mt_track_id_column(data)
     legend_title <- "Track IDs"
   } else if (col_opt == "trackid") {
-    logger.info("Colouring tracks by track ID.")
+    moveapps::logger.info("Colouring tracks by track ID.")
     path_colours <- function(x) grDevices::hcl.colors(x, path_pal)
     colour_paths_by <- move2::mt_track_id_column(data)
     legend_title <- "Track IDs"
   } else if (col_opt == "other") {
-    logger.info(paste0(
+    moveapps::logger.info(paste0(
       "Colouring tracks by attribute \"",
       colour_paths_by,
       "\"."
@@ -418,7 +418,7 @@ generate_frames <- function(
     path_colours <- function(x) grDevices::hcl.colors(x, path_pal)
     legend_title <- colour_paths_by
   } else {
-    logger.warn(
+    moveapps::logger.warn(
       "Unrecognized colour option. Using single colour (red) for all tracks."
     )
     path_colors <- "red"
@@ -457,7 +457,7 @@ generate_frames <- function(
     interpolate = TRUE
   )
 
-  logger.info(
+  moveapps::logger.info(
     paste0(
       "Citation info for basemap '",
       map_type,
@@ -537,7 +537,7 @@ align_move_ <- function(data, res, colour_paths_by, verbose) {
     # Need to interpolate event variable values as we are colouring by one.
     fill_na_values <- TRUE
   } else {
-    logger.error(
+    moveapps::logger.error(
       paste0(
         "Unrecognized colouring attribute: \"",
         colour_paths_by,
@@ -843,16 +843,16 @@ get_map_ext <- function(
   # If they both fail, use moveVis default map extent
   # Otherwise use backup bbox extent for the failed dimension
   if (inherits(lat_ext, "try-error") && inherits(lon_ext, "try-error")) {
-    logger.warn("Invalid map extent. Using default extent for background map.")
+    moveapps::logger.warn("Invalid map extent. Using default extent for background map.")
     map_ext <- NULL
   } else {
     if (inherits(lat_ext, "try-error")) {
-      logger.warn(
+      moveapps::logger.warn(
         "Invalid latitude extent. Using latitude extent of track data."
       )
       lat_ext <- c(default_bbox[2], default_bbox[4])
     } else if (inherits(lon_ext, "try-error")) {
-      logger.warn(
+      moveapps::logger.warn(
         "Invalid longitude extent. Using longitude extent of track data."
       )
       lon_ext <- c(default_bbox[1], default_bbox[3])
@@ -873,7 +873,7 @@ get_map_ext <- function(
     )
 
     if (!sf::st_is_valid(sf::st_as_sfc(map_ext))) {
-      logger.warn(paste0(
+      moveapps::logger.warn(paste0(
         "Input extent produced invalid geometries. ",
         "Using default extent for background map."
       ))
