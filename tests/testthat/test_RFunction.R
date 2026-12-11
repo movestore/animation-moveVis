@@ -127,7 +127,7 @@ test_that("Produce correct map tile citation", {
       map_type = "osm:streets"
     ),
     paste0(
-      "\\[INFO\\].+Citation.+for basemap 'streets' from map service 'osm': ",
+      "\\[INFO *\\].+Citation.+for basemap 'streets' from map service 'osm': ",
       "\u00A9 OpenStreetMap contributors, under ODbL ",
       "\\(https://www.openstreetmap.org/copyright\\)"
     )
@@ -221,7 +221,7 @@ test_that("Can provide custom map extent", {
       map_res = 0.1,
       lat_ext = "[69;  70"
     ),
-    "\\[INFO\\] Using custom background map extent"
+    "\\[INFO *\\] Using custom background map extent"
   )
 
   # Check handling of decimals and negatives
@@ -283,7 +283,7 @@ test_that("Can provide res as text or numeric", {
   )
   expect_output(
     frames <- generate_frames(d, res = 1, unit = "day"),
-    "\\[INFO\\] Aligning tracks with temporal resolution: 1 \\(day\\)"
+    "\\[INFO *\\] Aligning tracks with temporal resolution: 1 \\(day\\)"
   )
 })
 
@@ -312,7 +312,7 @@ test_that("Date line data is centered on the date line by default", {
       unit = "hour",
       map_res = 0.1
     ),
-    "\\[WARN\\] Track data appear to cross the international date line"
+    "\\[WARN *\\] Track data appear to cross the international date line"
   )
 
   expect_equal(frames$crs, sf::st_crs("epsg:4326"))
@@ -338,7 +338,7 @@ test_that("Descending longitude extent crosses the date line", {
       lat_ext = "51.5, 53.2",
       lon_ext = "179, -179"
     ),
-    "\\[INFO\\] Longitude extent is ordered east to west"
+    "\\[INFO *\\] Longitude extent is ordered east to west"
   )
 
   # "179, -179" describes the 2 degrees spanning the date line, not the 358
@@ -497,7 +497,7 @@ test_that("An out-of-range longitude does not suppress date line detection", {
       map_res = 0.1,
       lon_ext = "-50, 200"
     ),
-    "\\[WARN\\] Track data appear to cross the international date line"
+    "\\[WARN *\\] Track data appear to cross the international date line"
   )
 
   expect_equal(frames$crs, sf::st_crs("epsg:4326"))
