@@ -11,6 +11,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # rocker dropped cmake from `geospatial` in 4.5.3. Packages that build a vendored C++ dependency
 # need it -- e.g. s2 builds Abseil with it, and without s2 neither sf nor move2 install.
     cmake \
+# App-specific: `av` (video output for moveVis) builds against FFmpeg's libavfilter, and
+# `gifski` (GIF output) is written in Rust, so building it from source needs cargo.
+    libavfilter-dev \
+    cargo \
 # clean-up
     && apt-get clean
 
